@@ -1,0 +1,21 @@
+import type { Request } from '../types';
+
+export default function RequestDetails(request: Request) {
+  return (
+    <>
+      <p>Descripton: {request.description}</p>
+      <p>Status: {request.status}</p>
+      {request.assignee && <p>Assigned to: {request.assignee}</p>}
+      <p>Author ID: {request.authorId}</p>
+      <p>ID: {request.id}</p>
+      {request.status === 'Completed' && (
+        <>
+          <p>Outcome: {request.outcome}</p>
+          <p>Resolution: {request.resolution}</p>
+          <p>Completed by: {request.completedBy}</p>
+          <p>Completed at: {request.completedAt}</p>
+        </>
+      )}
+    </>
+  );
+}
