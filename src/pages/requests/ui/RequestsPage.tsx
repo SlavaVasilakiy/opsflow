@@ -1,7 +1,8 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
-import type { Request, Employee, Outcome } from '../types';
+import type { Request, Employee, Outcome, Qestion } from '../types';
 import RequestDetails from './RequestDetails';
 import OutcomeForm from './OutcomeForm';
+import ClarificationForm from './ClarificationForm';
 
 export default function RequestsPage() {
   const [requestForm, setRequestForm] = useState({
@@ -9,20 +10,21 @@ export default function RequestsPage() {
     requestDescription: '',
   });
 
-  const [requests, setRequests] = useState<Request[]>([
-    {
-      id: crypto.randomUUID(),
-      authorId: 'Anna',
-      service: 'Test service name',
-      description: 'Test service description',
-      status: 'Queued',
-      assignee: null,
-      outcome: '',
-      resolution: null,
-      completedBy: null,
-      completedAt: null,
-    },
-  ]);
+  const annaTestRequest: Request = {
+    id: crypto.randomUUID(),
+    authorId: 'Anna',
+    service: 'Test service name',
+    description: 'Test service description',
+    status: 'Queued',
+    assignee: null,
+    outcome: '',
+    resolution: null,
+    completedBy: null,
+    completedAt: null,
+    question: null,
+  };
+
+  const [requests, setRequests] = useState<Request[]>([annaTestRequest]);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [activeEmployee, setActiveEmployee] = useState<Employee>(null);
   const [showServiceError, setShowServiceError] = useState(false);
@@ -70,6 +72,7 @@ export default function RequestsPage() {
       resolution: null,
       completedBy: null,
       completedAt: null,
+      question: null,
     };
 
     setRequests((previousRequests) => [...previousRequests, newRequest]);
@@ -129,6 +132,38 @@ export default function RequestsPage() {
     );
   }
 
+  function handleAskQuestion(id: string, text: string) {
+    if (activeEmployee === null || activeEmployee === 'Operator') {
+      return;
+    }
+
+    if (text.trim() === '') return;
+
+    const currentQuestion: Qestion = {
+      id: crypto.randomUUID(),
+      text: text,
+      author: activeEmployee,
+      createdAt: new Date().toISOString(),
+    };
+
+    setRequests((previousRequests) =>
+      previousRequests.map((request) => {
+        if (
+          request.id === id &&
+          request.status === 'In Progress' &&
+          request.assignee === activeEmployee
+        ) {
+          return {
+            ...request,
+            status: 'Awaiting Clarification',
+            question: currentQuestion,
+          };
+        }
+        return request;
+      }),
+    );
+  }
+
   return (
     <main>
       <div>
@@ -149,11 +184,7 @@ export default function RequestsPage() {
                 aria-describedby={showServiceError ? 'serviceName' : undefined}
               />
             </label>
-            {showServiceError && (
-              <span id='serviceName'>
-                Service required
-              </span>
-            )}
+            {showServiceError && <span id='serviceName'>Service required</span>}
             <label>
               Description{' '}
               <textarea
@@ -162,11 +193,7 @@ export default function RequestsPage() {
                 aria-describedby={showDescriptionError ? 'requestDescription' : undefined}
               />
             </label>
-            {showDescriptionError && (
-              <span id='requestDescription'>
-                Description is required
-              </span>
-            )}
+            {showDescriptionError && <span id='requestDescription'>Description is required</span>}
             <button type='submit'>Send</button>
           </form>
 
@@ -227,11 +254,14 @@ export default function RequestsPage() {
                   <strong>Service: {request.service}</strong>
                   <RequestDetails {...request} />
                   {activeEmployee === request.assignee && request.status === 'In Progress' && (
-                    <OutcomeForm
-                      onComplete={(outcome, resolution) =>
-                        handleCompleteRequest(request.id, outcome, resolution)
-                      }
-                    />
+                    <>
+                      <OutcomeForm
+                        onComplete={(outcome, resolution) =>
+                          handleCompleteRequest(request.id, outcome, resolution)
+                        }
+                      />
+                      <ClarificationForm onAsk={(text) => handleAskQuestion(request.id, text)} />
+                    </>
                   )}
                 </li>
               ))}
