@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
-import type { Outcome } from '../types';
+import type { Outcome } from '../../model/types';
 
 export default function OutcomeForm({
   onComplete,

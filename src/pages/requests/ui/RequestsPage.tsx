@@ -1,35 +1,21 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
-import type { Request, Employee, Outcome, Qestion } from '../types';
+import type { Request, Employee } from '../model/types';
 import RequestDetails from './RequestDetails';
-import OutcomeForm from './OutcomeForm';
-import ClarificationForm from './ClarificationForm';
+import TeamRequests from './TeamRequests';
+import useRequests from '../model/useRequests';
 
 export default function RequestsPage() {
   const [requestForm, setRequestForm] = useState({
     serviceName: '',
     requestDescription: '',
   });
-
-  const annaTestRequest: Request = {
-    id: crypto.randomUUID(),
-    authorId: 'Anna',
-    service: 'Test service name',
-    description: 'Test service description',
-    status: 'Queued',
-    assignee: null,
-    outcome: '',
-    resolution: null,
-    completedBy: null,
-    completedAt: null,
-    question: null,
-  };
-
-  const [requests, setRequests] = useState<Request[]>([annaTestRequest]);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
   const [activeEmployee, setActiveEmployee] = useState<Employee>(null);
   const [showServiceError, setShowServiceError] = useState(false);
   const [showDescriptionError, setShowDescriptionError] = useState(false);
   const [searchText, setSearchText] = useState('');
+  const { requests, handleStartWork, handleCompleteRequest, handleAskQuestion, addRequest } =
+    useRequests(activeEmployee);
 
   function handleServiceNameChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.target.value;
@@ -74,26 +60,8 @@ export default function RequestsPage() {
       completedAt: null,
       question: null,
     };
-
-    setRequests((previousRequests) => [...previousRequests, newRequest]);
-
+    addRequest(newRequest);
     setRequestForm({ serviceName: '', requestDescription: '' });
-  }
-
-  function handleStartWork(id: string, employee: Employee) {
-    setRequests((previousRequests) =>
-      previousRequests.map((request) => {
-        if (
-          request.id === id &&
-          (activeEmployee === 'Anna' || activeEmployee === 'Vasya') &&
-          request.authorId !== activeEmployee &&
-          request.status === 'Queued'
-        ) {
-          return { ...request, status: 'In Progress', assignee: employee };
-        }
-        return request;
-      }),
-    );
   }
 
   const operatorRequests = requests.filter((request) => request.authorId === 'Operator');
@@ -106,62 +74,6 @@ export default function RequestsPage() {
 
   function handleEmployeeChange(employee: Employee) {
     setActiveEmployee(employee);
-  }
-
-  function handleCompleteRequest(id: string, outcome: Outcome, resolution: string) {
-    const date = new Date().toISOString();
-    setRequests((previousRequests) =>
-      previousRequests.map((request) => {
-        if (
-          request.id === id &&
-          request.status === 'In Progress' &&
-          request.assignee === activeEmployee
-        ) {
-          return {
-            ...request,
-            assignee: null,
-            status: 'Completed',
-            outcome: outcome,
-            resolution: resolution,
-            completedBy: activeEmployee,
-            completedAt: date,
-          };
-        }
-        return request;
-      }),
-    );
-  }
-
-  function handleAskQuestion(id: string, text: string) {
-    if (activeEmployee === null || activeEmployee === 'Operator') {
-      return;
-    }
-
-    if (text.trim() === '') return;
-
-    const currentQuestion: Qestion = {
-      id: crypto.randomUUID(),
-      text: text,
-      author: activeEmployee,
-      createdAt: new Date().toISOString(),
-    };
-
-    setRequests((previousRequests) =>
-      previousRequests.map((request) => {
-        if (
-          request.id === id &&
-          request.status === 'In Progress' &&
-          request.assignee === activeEmployee
-        ) {
-          return {
-            ...request,
-            status: 'Awaiting Clarification',
-            question: currentQuestion,
-          };
-        }
-        return request;
-      }),
-    );
   }
 
   return (
@@ -229,9 +141,7 @@ export default function RequestsPage() {
         <>
           <section>
             <h2>IT queue</h2>
-
             {itQueuedRequests.length === 0 && <p>Queue is empty</p>}
-
             {itQueuedRequests.length > 0 && (
               <ul>
                 {itQueuedRequests.map((request) => (
@@ -247,25 +157,12 @@ export default function RequestsPage() {
                 ))}
               </ul>
             )}
-            <h2>Team requests</h2>
-            <ul>
-              {requests.map((request) => (
-                <li key={request.id}>
-                  <strong>Service: {request.service}</strong>
-                  <RequestDetails {...request} />
-                  {activeEmployee === request.assignee && request.status === 'In Progress' && (
-                    <>
-                      <OutcomeForm
-                        onComplete={(outcome, resolution) =>
-                          handleCompleteRequest(request.id, outcome, resolution)
-                        }
-                      />
-                      <ClarificationForm onAsk={(text) => handleAskQuestion(request.id, text)} />
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <TeamRequests
+              requests={requests}
+              activeEmployee={activeEmployee}
+              onCompleteRequest={handleCompleteRequest}
+              onAskQuestion={handleAskQuestion}
+            />
           </section>
         </>
       )}

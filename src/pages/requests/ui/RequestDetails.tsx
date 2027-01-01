@@ -1,4 +1,4 @@
-import type { Request } from '../types';
+import type { Request } from '../model/types';
 
 export default function RequestDetails(request: Request) {
   return (
