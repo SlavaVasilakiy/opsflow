@@ -10,6 +10,8 @@ export type Request = {
   completedBy: string | null;
   completedAt: string | null;
   question: Qestion | null;
+  answer: Answer | null;
+  history: HistoryEntry[];
 };
 
 export type Qestion = {
@@ -17,6 +19,24 @@ export type Qestion = {
   text: string;
   author: string;
   createdAt: string;
+};
+
+export type Answer = {
+  questionId: string;
+  text: string;
+  author: string;
+  createdAt: string;
+};
+
+export type HistoryEntry = {
+  id: string;
+  action: string;
+  author: string;
+  createdAt: string;
+  previousStatus: string | null;
+  currentStatus: string;
+  text?: string;
+  questionId?: string;
 };
 
 export type Employee = 'Anna' | 'Vasya' | 'Operator' | null;

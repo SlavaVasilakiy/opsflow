@@ -3,6 +3,7 @@ import type { Request, Employee } from '../model/types';
 import RequestDetails from './RequestDetails';
 import TeamRequests from './TeamRequests';
 import useRequests from '../model/useRequests';
+import AnswerForm from './forms/AnswerForm';
 
 export default function RequestsPage() {
   const [requestForm, setRequestForm] = useState({
@@ -14,8 +15,14 @@ export default function RequestsPage() {
   const [showServiceError, setShowServiceError] = useState(false);
   const [showDescriptionError, setShowDescriptionError] = useState(false);
   const [searchText, setSearchText] = useState('');
-  const { requests, handleStartWork, handleCompleteRequest, handleAskQuestion, addRequest } =
-    useRequests(activeEmployee);
+  const {
+    requests,
+    handleStartWork,
+    handleCompleteRequest,
+    handleAskQuestion,
+    addRequest,
+    handleAnswerQuestion,
+  } = useRequests(activeEmployee);
 
   function handleServiceNameChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.target.value;
@@ -47,18 +54,32 @@ export default function RequestsPage() {
       return;
     }
 
+    if (activeEmployee === null) return;
+
+    const initialStatus = 'Queued';
     const newRequest: Request = {
       id: crypto.randomUUID(),
       authorId: activeEmployee,
       service: requestForm.serviceName,
       description: requestForm.requestDescription,
-      status: 'Queued',
+      status: initialStatus,
       assignee: null,
       outcome: '',
       resolution: null,
       completedBy: null,
       completedAt: null,
       question: null,
+      answer: null,
+      history: [
+        {
+          id: crypto.randomUUID(),
+          action: 'Created',
+          author: activeEmployee,
+          createdAt: new Date().toISOString(),
+          previousStatus: null,
+          currentStatus: initialStatus,
+        },
+      ],
     };
     addRequest(newRequest);
     setRequestForm({ serviceName: '', requestDescription: '' });
@@ -128,7 +149,16 @@ export default function RequestsPage() {
                     <li key={request.id}>
                       <strong>Service: {request.service}</strong>
                       <button onClick={() => setSelectedRequestId(request.id)}>View details</button>
-                      {selectedRequestId === request.id && <RequestDetails {...request} />}
+                      {selectedRequestId === request.id && (
+                        <>
+                          <RequestDetails {...request} />
+                          {request.status === 'Awaiting Clarification' && (
+                            <AnswerForm
+                              onAnswer={(text) => handleAnswerQuestion(request.id, text)}
+                            />
+                          )}
+                        </>
+                      )}
                     </li>
                   ),
               )}

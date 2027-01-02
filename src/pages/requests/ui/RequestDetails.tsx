@@ -17,6 +17,13 @@ export default function RequestDetails(request: Request) {
           <p>Date: {request.question.createdAt}</p>
         </>
       )}
+      {request.answer && request.question && request.answer.questionId === request.question.id && (
+        <>
+          <p>Answer: {request.answer.text}</p>
+          <p>Author: {request.answer.author}</p>
+          <p>Date: {request.answer.createdAt}</p>
+        </>
+      )}
       {request.status === 'Completed' && (
         <>
           <p>Outcome: {request.outcome}</p>
