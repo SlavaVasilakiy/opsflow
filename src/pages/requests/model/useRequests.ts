@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import type { Employee, HistoryEntry, Outcome, Qestion, Request } from './types';
+import type { HistoryEntry, Outcome, Question, Request, User } from './types';
 
-export default function useRequests(activeEmployee: Employee) {
-  const annaTestRequest: Request = {
+export default function useRequests(activeUser: User | null) {
+  const initialRequest: Request = {
     id: crypto.randomUUID(),
-    authorId: 'Anna',
+    author: 'Anna',
     service: 'Test service name',
     description: 'Test service description',
     status: 'Queued',
@@ -27,31 +27,31 @@ export default function useRequests(activeEmployee: Employee) {
     ],
   };
 
-  const [requests, setRequests] = useState<Request[]>([annaTestRequest]);
+  const [requests, setRequests] = useState<Request[]>([initialRequest]);
 
-  function handleStartWork(id: string, employee: Employee) {
+  function claimRequest(id: string) {
     const historyId = crypto.randomUUID();
-    const historyDate = new Date().toISOString();
+    const createdAt = new Date().toISOString();
 
     setRequests((previousRequests) =>
       previousRequests.map((request) => {
         if (
           request.id === id &&
-          (activeEmployee === 'Anna' || activeEmployee === 'Vasya') &&
-          request.authorId !== activeEmployee &&
+          (activeUser === 'Anna' || activeUser === 'Vasya') &&
+          request.author !== activeUser &&
           request.status === 'Queued'
         ) {
           return {
             ...request,
             status: 'In Progress',
-            assignee: employee,
+            assignee: activeUser,
             history: [
               ...request.history,
               {
                 id: historyId,
                 action: 'Started',
-                author: activeEmployee,
-                createdAt: historyDate,
+                author: activeUser,
+                createdAt,
                 previousStatus: request.status,
                 currentStatus: 'In Progress',
               },
@@ -63,22 +63,23 @@ export default function useRequests(activeEmployee: Employee) {
     );
   }
 
-  function handleCompleteRequest(id: string, outcome: Outcome, resolution: string) {
+  function completeRequest(id: string, outcome: Outcome, resolution: string) {
     const historyId = crypto.randomUUID();
-    const date = new Date().toISOString();
+    const createdAt = new Date().toISOString();
+
     setRequests((previousRequests) =>
       previousRequests.map((request) => {
         if (
           request.id === id &&
           request.status === 'In Progress' &&
-          request.assignee === activeEmployee &&
-          activeEmployee !== null
+          request.assignee === activeUser &&
+          activeUser !== null
         ) {
           const history = {
             id: historyId,
             action: 'Completed',
-            author: activeEmployee,
-            createdAt: date,
+            author: activeUser,
+            createdAt,
             previousStatus: request.status,
             currentStatus: 'Completed',
           } satisfies HistoryEntry;
@@ -87,10 +88,10 @@ export default function useRequests(activeEmployee: Employee) {
             ...request,
             assignee: null,
             status: 'Completed',
-            outcome: outcome,
-            resolution: resolution,
-            completedBy: activeEmployee,
-            completedAt: date,
+            outcome,
+            resolution,
+            completedBy: activeUser,
+            completedAt: createdAt,
             history: [...request.history, history],
           };
         }
@@ -99,45 +100,86 @@ export default function useRequests(activeEmployee: Employee) {
     );
   }
 
-  function handleAskQuestion(id: string, text: string) {
-    if (activeEmployee === null || activeEmployee === 'Operator') {
+  function askQuestion(id: string, text: string) {
+    if (activeUser === null || activeUser === 'Operator') {
       return;
     }
 
     if (text.trim() === '') return;
 
-    const date = new Date().toISOString();
-    const questionId = crypto.randomUUID();
-    const historyId = crypto.randomUUID();
-    const currentQuestion: Qestion = {
-      id: questionId,
-      text: text,
-      author: activeEmployee,
-      createdAt: date,
+    const createdAt = new Date().toISOString();
+    const question: Question = {
+      id: crypto.randomUUID(),
+      text,
+      author: activeUser,
+      createdAt,
     };
+    const historyId = crypto.randomUUID();
 
     setRequests((previousRequests) =>
       previousRequests.map((request) => {
         if (
           request.id === id &&
           request.status === 'In Progress' &&
-          request.assignee === activeEmployee
+          request.assignee === activeUser
         ) {
           const history = {
             id: historyId,
             action: 'Question asked',
-            author: activeEmployee,
-            createdAt: date,
+            author: activeUser,
+            createdAt,
             previousStatus: request.status,
             currentStatus: 'Awaiting Clarification',
-            text: currentQuestion.text,
-            questionId: currentQuestion.id,
+            text: question.text,
+            questionId: question.id,
           } satisfies HistoryEntry;
 
           return {
             ...request,
             status: 'Awaiting Clarification',
-            question: currentQuestion,
+            question,
+            history: [...request.history, history],
+          };
+        }
+        return request;
+      }),
+    );
+  }
+
+  function answerQuestion(id: string, text: string) {
+    const createdAt = new Date().toISOString();
+    const historyId = crypto.randomUUID();
+
+    setRequests((previousRequests) =>
+      previousRequests.map((request) => {
+        if (
+          request.id === id &&
+          request.status === 'Awaiting Clarification' &&
+          activeUser !== null &&
+          activeUser === request.author &&
+          request.question &&
+          text.trim() !== ''
+        ) {
+          const history = {
+            id: historyId,
+            action: 'Answered',
+            author: activeUser,
+            createdAt,
+            previousStatus: request.status,
+            currentStatus: 'In Progress',
+            text,
+            questionId: request.question.id,
+          } satisfies HistoryEntry;
+
+          return {
+            ...request,
+            status: 'In Progress',
+            answer: {
+              text,
+              author: activeUser,
+              createdAt,
+              questionId: request.question.id,
+            },
             history: [...request.history, history],
           };
         }
@@ -150,52 +192,12 @@ export default function useRequests(activeEmployee: Employee) {
     setRequests((previousRequests) => [...previousRequests, request]);
   }
 
-  function handleAnswerQuestion(id: string, text: string) {
-    const date = new Date().toISOString();
-    const historyId = crypto.randomUUID();
-    setRequests((previousRequests) =>
-      previousRequests.map((request) => {
-        if (
-          request.id === id &&
-          request.status === 'Awaiting Clarification' &&
-          activeEmployee !== null &&
-          activeEmployee === request.authorId &&
-          request.question &&
-          text.trim() !== ''
-        ) {
-          const history = {
-            id: historyId,
-            action: 'Answered',
-            author: activeEmployee,
-            createdAt: date,
-            previousStatus: request.status,
-            currentStatus: 'In Progress',
-            text: text,
-            questionId: request.question.id,
-          } satisfies HistoryEntry;
-          return {
-            ...request,
-            status: 'In Progress',
-            answer: {
-              text: text,
-              author: activeEmployee,
-              createdAt: date,
-              questionId: request.question.id,
-            },
-            history: [...request.history, history],
-          };
-        }
-        return request;
-      }),
-    );
-  }
-
   return {
     requests,
-    handleStartWork,
-    handleCompleteRequest,
-    handleAskQuestion,
+    claimRequest,
+    completeRequest,
+    askQuestion,
+    answerQuestion,
     addRequest,
-    handleAnswerQuestion,
   };
 }

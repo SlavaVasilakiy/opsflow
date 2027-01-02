@@ -2,18 +2,18 @@ import { useState, type ChangeEvent, type SubmitEvent } from 'react';
 
 export default function AnswerForm({ onAnswer }: { onAnswer: (text: string) => void }) {
   const [answer, setAnswer] = useState('');
-  const [answerShowError, setAnswerShowError] = useState(false);
+  const [showAnswerError, setShowAnswerError] = useState(false);
 
   function handleAnswerChange(event: ChangeEvent<HTMLTextAreaElement>) {
     const value = event.target.value;
     setAnswer(value);
-    setAnswerShowError(false);
+    setShowAnswerError(false);
   }
 
   function handleFormSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const answerIsEmpty = answer.trim() === '';
-    setAnswerShowError(answerIsEmpty);
+    setShowAnswerError(answerIsEmpty);
 
     if (answerIsEmpty) return;
 
@@ -26,7 +26,7 @@ export default function AnswerForm({ onAnswer }: { onAnswer: (text: string) => v
         Answer:
         <textarea value={answer} onChange={handleAnswerChange}></textarea>
       </label>
-      {answerShowError && <span>Answer is required</span>}
+      {showAnswerError && <span>Answer is required</span>}
       <button>Send</button>
     </form>
   );

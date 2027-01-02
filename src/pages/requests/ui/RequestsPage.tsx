@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
-import type { Request, Employee } from '../model/types';
+import type { Request, User } from '../model/types';
 import RequestDetails from './RequestDetails';
 import TeamRequests from './TeamRequests';
 import useRequests from '../model/useRequests';
@@ -7,33 +7,33 @@ import AnswerForm from './forms/AnswerForm';
 
 export default function RequestsPage() {
   const [requestForm, setRequestForm] = useState({
-    serviceName: '',
-    requestDescription: '',
+    service: '',
+    description: '',
   });
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  const [activeEmployee, setActiveEmployee] = useState<Employee>(null);
+  const [activeUser, setActiveUser] = useState<User | null>(null);
   const [showServiceError, setShowServiceError] = useState(false);
   const [showDescriptionError, setShowDescriptionError] = useState(false);
   const [searchText, setSearchText] = useState('');
   const {
     requests,
-    handleStartWork,
-    handleCompleteRequest,
-    handleAskQuestion,
+    claimRequest,
+    completeRequest,
+    askQuestion,
+    answerQuestion,
     addRequest,
-    handleAnswerQuestion,
-  } = useRequests(activeEmployee);
+  } = useRequests(activeUser);
 
-  function handleServiceNameChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleServiceChange(event: ChangeEvent<HTMLInputElement>) {
     const value = event.target.value;
 
-    setRequestForm((previous) => ({ ...previous, serviceName: value }));
+    setRequestForm((previous) => ({ ...previous, service: value }));
   }
 
-  function handleRequestDescriptionChange(event: ChangeEvent<HTMLTextAreaElement>) {
+  function handleDescriptionChange(event: ChangeEvent<HTMLTextAreaElement>) {
     const value = event.target.value;
 
-    setRequestForm((previous) => ({ ...previous, requestDescription: value }));
+    setRequestForm((previous) => ({ ...previous, description: value }));
   }
 
   function handleSearchTextChange(event: ChangeEvent<HTMLInputElement>) {
@@ -45,8 +45,8 @@ export default function RequestsPage() {
   function handleRequestFormSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const serviceIsEmpty = requestForm.serviceName.trim() === '';
-    const descriptionIsEmpty = requestForm.requestDescription.trim() === '';
+    const serviceIsEmpty = requestForm.service.trim() === '';
+    const descriptionIsEmpty = requestForm.description.trim() === '';
     setShowServiceError(serviceIsEmpty);
     setShowDescriptionError(descriptionIsEmpty);
 
@@ -54,14 +54,14 @@ export default function RequestsPage() {
       return;
     }
 
-    if (activeEmployee === null) return;
+    if (activeUser === null) return;
 
     const initialStatus = 'Queued';
     const newRequest: Request = {
       id: crypto.randomUUID(),
-      authorId: activeEmployee,
-      service: requestForm.serviceName,
-      description: requestForm.requestDescription,
+      author: activeUser,
+      service: requestForm.service,
+      description: requestForm.description,
       status: initialStatus,
       assignee: null,
       outcome: '',
@@ -74,7 +74,7 @@ export default function RequestsPage() {
         {
           id: crypto.randomUUID(),
           action: 'Created',
-          author: activeEmployee,
+          author: activeUser,
           createdAt: new Date().toISOString(),
           previousStatus: null,
           currentStatus: initialStatus,
@@ -82,29 +82,25 @@ export default function RequestsPage() {
       ],
     };
     addRequest(newRequest);
-    setRequestForm({ serviceName: '', requestDescription: '' });
+    setRequestForm({ service: '', description: '' });
   }
 
-  const operatorRequests = requests.filter((request) => request.authorId === 'Operator');
+  const operatorCreatedRequests = requests.filter((request) => request.author === 'Operator');
 
-  const matchingRequests = operatorRequests.filter((request) =>
+  const matchingRequests = operatorCreatedRequests.filter((request) =>
     request.service.toLocaleLowerCase().includes(searchText.toLocaleLowerCase()),
   );
 
-  const itQueuedRequests = requests.filter((request) => request.status === 'Queued');
-
-  function handleEmployeeChange(employee: Employee) {
-    setActiveEmployee(employee);
-  }
+  const queuedRequests = requests.filter((request) => request.status === 'Queued');
 
   return (
     <main>
       <div>
-        <button onClick={() => handleEmployeeChange('Operator')}>Operator</button>
-        <button onClick={() => handleEmployeeChange('Anna')}>Emploee: Anna</button>
-        <button onClick={() => handleEmployeeChange('Vasya')}>Emploee: Vasya</button>
+        <button onClick={() => setActiveUser('Operator')}>Operator</button>
+        <button onClick={() => setActiveUser('Anna')}>Employee: Anna</button>
+        <button onClick={() => setActiveUser('Vasya')}>Employee: Vasya</button>
       </div>
-      {activeEmployee === 'Operator' && (
+      {activeUser === 'Operator' && (
         <>
           <h1>Requests</h1>
           <h2>New request</h2>
@@ -112,21 +108,21 @@ export default function RequestsPage() {
             <label>
               Service{' '}
               <input
-                value={requestForm.serviceName}
-                onChange={handleServiceNameChange}
-                aria-describedby={showServiceError ? 'serviceName' : undefined}
+                value={requestForm.service}
+                onChange={handleServiceChange}
+                aria-describedby={showServiceError ? 'serviceError' : undefined}
               />
             </label>
-            {showServiceError && <span id='serviceName'>Service required</span>}
+            {showServiceError && <span id='serviceError'>Service required</span>}
             <label>
               Description{' '}
               <textarea
-                value={requestForm.requestDescription}
-                onChange={handleRequestDescriptionChange}
-                aria-describedby={showDescriptionError ? 'requestDescription' : undefined}
+                value={requestForm.description}
+                onChange={handleDescriptionChange}
+                aria-describedby={showDescriptionError ? 'descriptionError' : undefined}
               />
             </label>
-            {showDescriptionError && <span id='requestDescription'>Description is required</span>}
+            {showDescriptionError && <span id='descriptionError'>Description is required</span>}
             <button type='submit'>Send</button>
           </form>
 
@@ -135,9 +131,9 @@ export default function RequestsPage() {
           </label>
 
           <h2>Your requests</h2>
-          {operatorRequests.length === 0 && <p>Requests list empty</p>}
+          {operatorCreatedRequests.length === 0 && <p>Requests list empty</p>}
 
-          {matchingRequests.length === 0 && operatorRequests.length > 0 && (
+          {matchingRequests.length === 0 && operatorCreatedRequests.length > 0 && (
             <p>No matching requests found</p>
           )}
 
@@ -145,7 +141,7 @@ export default function RequestsPage() {
             <ul>
               {matchingRequests.map(
                 (request) =>
-                  request.authorId === 'Operator' && (
+                  request.author === 'Operator' && (
                     <li key={request.id}>
                       <strong>Service: {request.service}</strong>
                       <button onClick={() => setSelectedRequestId(request.id)}>View details</button>
@@ -153,9 +149,7 @@ export default function RequestsPage() {
                         <>
                           <RequestDetails {...request} />
                           {request.status === 'Awaiting Clarification' && (
-                            <AnswerForm
-                              onAnswer={(text) => handleAnswerQuestion(request.id, text)}
-                            />
+                            <AnswerForm onAnswer={(text) => answerQuestion(request.id, text)} />
                           )}
                         </>
                       )}
@@ -167,21 +161,19 @@ export default function RequestsPage() {
         </>
       )}
 
-      {activeEmployee !== 'Operator' && activeEmployee && (
+      {activeUser !== 'Operator' && activeUser && (
         <>
           <section>
             <h2>IT queue</h2>
-            {itQueuedRequests.length === 0 && <p>Queue is empty</p>}
-            {itQueuedRequests.length > 0 && (
+            {queuedRequests.length === 0 && <p>Queue is empty</p>}
+            {queuedRequests.length > 0 && (
               <ul>
-                {itQueuedRequests.map((request) => (
+                {queuedRequests.map((request) => (
                   <li key={request.id}>
                     <strong>Service: {request.service}</strong>
                     <RequestDetails {...request} />
-                    {request.authorId !== activeEmployee && (
-                      <button onClick={() => handleStartWork(request.id, activeEmployee)}>
-                        Start work
-                      </button>
+                    {request.author !== activeUser && (
+                      <button onClick={() => claimRequest(request.id)}>Start work</button>
                     )}
                   </li>
                 ))}
@@ -189,9 +181,9 @@ export default function RequestsPage() {
             )}
             <TeamRequests
               requests={requests}
-              activeEmployee={activeEmployee}
-              onCompleteRequest={handleCompleteRequest}
-              onAskQuestion={handleAskQuestion}
+              activeUser={activeUser}
+              onCompleteRequest={completeRequest}
+              onAskQuestion={askQuestion}
             />
           </section>
         </>

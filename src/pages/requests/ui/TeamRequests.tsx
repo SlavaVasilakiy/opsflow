@@ -1,18 +1,18 @@
-import type { Employee, Outcome, Request } from '../model/types';
-import ClarificationForm from './forms/ClarificationForm';
+import type { Outcome, Request, User } from '../model/types';
+import QuestionForm from './forms/QuestionForm';
 import OutcomeForm from './forms/OutcomeForm';
 import RequestDetails from './RequestDetails';
 
 type TeamRequestsProps = {
   requests: Request[];
-  activeEmployee: Employee;
+  activeUser: User | null;
   onCompleteRequest: (id: string, outcome: Outcome, resolution: string) => void;
   onAskQuestion: (id: string, text: string) => void;
 };
 
 export default function TeamRequests({
   requests,
-  activeEmployee,
+  activeUser,
   onCompleteRequest,
   onAskQuestion,
 }: TeamRequestsProps) {
@@ -24,14 +24,14 @@ export default function TeamRequests({
           <li key={request.id}>
             <strong>Service: {request.service}</strong>
             <RequestDetails {...request} />
-            {activeEmployee === request.assignee && request.status === 'In Progress' && (
+            {activeUser === request.assignee && request.status === 'In Progress' && (
               <>
                 <OutcomeForm
                   onComplete={(outcome, resolution) =>
                     onCompleteRequest(request.id, outcome, resolution)
                   }
                 />
-                <ClarificationForm onAsk={(text) => onAskQuestion(request.id, text)} />
+                <QuestionForm onAskQuestion={(text) => onAskQuestion(request.id, text)} />
               </>
             )}
           </li>

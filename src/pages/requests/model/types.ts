@@ -1,44 +1,44 @@
+export type User = 'Anna' | 'Vasya' | 'Operator';
+
 export type Request = {
   id: string;
-  authorId: string | null;
+  author: User | null;
   service: string;
   description: string;
   status: string;
-  assignee: string | null;
+  assignee: User | null;
   outcome: Outcome;
   resolution: string | null;
-  completedBy: string | null;
+  completedBy: User | null;
   completedAt: string | null;
-  question: Qestion | null;
+  question: Question | null;
   answer: Answer | null;
   history: HistoryEntry[];
 };
 
-export type Qestion = {
+export type Question = {
   id: string;
   text: string;
-  author: string;
+  author: User;
   createdAt: string;
 };
 
 export type Answer = {
   questionId: string;
   text: string;
-  author: string;
+  author: User;
   createdAt: string;
 };
 
 export type HistoryEntry = {
   id: string;
   action: string;
-  author: string;
+  author: User;
   createdAt: string;
   previousStatus: string | null;
   currentStatus: string;
   text?: string;
   questionId?: string;
 };
-
-export type Employee = 'Anna' | 'Vasya' | 'Operator' | null;
 
 export type Outcome = '' | 'Assistance Provided' | 'Unable to Help';

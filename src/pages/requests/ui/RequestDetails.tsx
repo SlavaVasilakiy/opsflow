@@ -3,10 +3,10 @@ import type { Request } from '../model/types';
 export default function RequestDetails(request: Request) {
   return (
     <>
-      <p>Descripton: {request.description}</p>
+      <p>Description: {request.description}</p>
       <p>Status: {request.status}</p>
       {request.assignee && <p>Assigned to: {request.assignee}</p>}
-      <p>Author ID: {request.authorId}</p>
+      <p>Author: {request.author}</p>
       <p>ID: {request.id}</p>
       {request.question && (
         <>

@@ -25,7 +25,7 @@ test('shows the same queued request to the operator and the employee', () => {
   const operatorId = within(operatorRow!).getByText(/^ID:/).textContent;
   expect(within(operatorRow!).getByText('Status: Queued')).toBeTruthy();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Emploee: Anna' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Employee: Anna' }));
   const queue = screen.getByRole('heading', { name: 'IT queue' }).nextElementSibling;
   const annaRow = within(queue as HTMLElement)
     .getByText('Service: Test service')
@@ -73,7 +73,7 @@ test('request goes from creation to completion', () => {
   const operatorRow = screen.getByText('Service: VPN').closest('li');
   const operatorId = within(operatorRow!).getByText(/^ID:/).textContent;
 
-  fireEvent.click(screen.getByRole('button', { name: 'Emploee: Anna' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Employee: Anna' }));
   const queue = screen.getByRole('heading', { name: 'IT queue' }).nextElementSibling;
   const annaRow = within(queue as HTMLElement)
     .getByText('Service: VPN')
@@ -112,7 +112,7 @@ test('request goes from creation to completion', () => {
 test('an employee cannot take their own request', () => {
   render(<RequestsPage />);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Emploee: Anna' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Employee: Anna' }));
 
   const queue = screen.getByRole('heading', { name: 'IT queue' }).nextElementSibling as HTMLElement;
 
@@ -122,7 +122,7 @@ test('an employee cannot take their own request', () => {
 
   expect(within(annaRequest).getByText('Status: Queued')).toBeTruthy();
 
-  fireEvent.click(screen.getByRole('button', { name: 'Emploee: Vasya' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Employee: Vasya' }));
 
   const vasyaQueue = screen.getByRole('heading', { name: 'IT queue' })
     .nextElementSibling as HTMLElement;
@@ -154,7 +154,7 @@ test('only the assignee can complete a request', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
   // Анна берёт её в работу
-  fireEvent.click(screen.getByRole('button', { name: 'Emploee: Anna' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Employee: Anna' }));
 
   const queue = screen.getByRole('heading', { name: 'IT queue' }).nextElementSibling as HTMLElement;
 
@@ -171,7 +171,7 @@ test('only the assignee can complete a request', () => {
   expect(within(annaRow).getByLabelText('Outcome')).toBeTruthy();
 
   // Вася видит заявку, но не форму завершения
-  fireEvent.click(screen.getByRole('button', { name: 'Emploee: Vasya' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Employee: Vasya' }));
 
   const vasyaTeamList = screen.getByRole('heading', { name: 'Team requests' })
     .nextElementSibling as HTMLElement;
@@ -181,7 +181,7 @@ test('only the assignee can complete a request', () => {
   expect(within(vasyaRow).queryByLabelText('Outcome')).toBeNull();
 
   // Анна завершает заявку
-  fireEvent.click(screen.getByRole('button', { name: 'Emploee: Anna' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Employee: Anna' }));
 
   const annaTeamList = screen.getByRole('heading', { name: 'Team requests' })
     .nextElementSibling as HTMLElement;
